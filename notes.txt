@@ -1,0 +1,90 @@
+//Rules implemented
+
+//• one OTP per email
+//• OTP expires in 5 minutes
+//• resend allowed only after expiry
+//• same OTP reused if still valid
+
+
+//Data flow (real system)
+
+//Request OTP → Redis check
+//   ↓ exists & not expired → resend same OTP
+//   ↓ not exists/expired → generate new OTP → save in Redis (5 min TTL)
+
+
+//1️. Redis structure  Key: otp:email@gmail.com  Value: 123456 TTL: 300 seconds
+
+
+//What is cooldown?
+
+//A temporary lock after sending OTP.
+
+//It means:
+
+//👉 user must wait before requesting again
+
+COOLDOWN — stops OTP spam
+Redis key -> otp:cooldown:email@gmail.com
+Value -> 1   (just a flag)
+TTL -> 30 seconds
+
+Flow (step by step):
+
+First OTP request
+
+Redis saves:
+
+otp:email@gmail.com = 123456 (5 min)
+otp:cooldown:email@gmail.com = 1 (30 sec)
+
+
+OTP sent.
+
+❌ User clicks resend i
+
+User clicks resend in 10 sec
+
+Backend checks:
+
+Does otp:cooldown exist? → YES
+
+Result:
+🚫 blocked (no email sent)
+
+After 30 seconds:
+Redis auto deletes cooldown key.
+User can request again.
+
+But OTP still exists
+So backend resends:
+same OTP = 123456
+
+
+ATTEMPTS — stops brute force guessing
+
+Redis key
+otp:attempts:email@gmail.com
+
+📦 Value
+1, 2, 3, 4, 5 ...
+
+⏱ TTL
+5 minutes (same as OTP)
+
+What is attempts?
+A counter for wrong OTP entries.
+
+Flow (step by step)
+❌ First wrong OTP
+otp:attempts = 1
+
+❌ Second wrong OTP
+otp:attempts = 2
+
+...
+🚫 After 5 wrong tries
+
+Backend:
+DELETE otp:email@gmail.com
+OTP becomes invalid immediately.
