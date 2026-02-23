@@ -36,4 +36,4 @@ public class RadisPractiseApplication {
 
 //It means:
 
-//		👉 user must wait before requesting again
+// user must wait before requesting again
